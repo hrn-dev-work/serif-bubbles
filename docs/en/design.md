@@ -44,7 +44,7 @@ flowchart TD
 
 ## Input
 
-- One line holds 80 characters. A line break is not part of the sentence. The bubble wraps by width.
+- One speech holds 80 characters. Line breaks are not counted. Enter inserts a break, up to 12 lines in one speech. A long line also wraps to the bubble width.
 - The bulk box assigns the speaker from a line that starts with a display name and a full-width or half-width colon. The defaults are わたし and メェ助.
 - The first visit shows sample lines. After an edit, the browser keeps that text.
 

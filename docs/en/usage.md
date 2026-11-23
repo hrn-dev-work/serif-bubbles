@@ -12,7 +12,7 @@ The picture and the names stay in this browser. If the browser cannot store them
 
 ## 2. Enter one line at a time
 
-"セリフを追加" adds a row. Choose the speaker and type up to 80 characters. The count is at the top right of the row.
+"セリフを追加" adds a row. Choose the speaker and type up to 80 characters. The count is at the top right of the row. Enter inserts a line break inside that speech.
 
 "上へ" and "下へ" change the order. "削除" removes that row. An empty row is not drawn.
 
