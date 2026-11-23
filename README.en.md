@@ -12,7 +12,7 @@ People who write on note and want the two voices as images in the article.
 
 ## What you can do
 
-- Add one line at a time, reorder lines, and delete lines
+- Add one line at a time, reorder lines, and delete lines. Enter inserts a line break inside that speech
 - Paste lines that start with the current names and a colon. The defaults are 「わたし：」 and 「メェ助：」, and a rename changes those prefixes
 - Check the bubbles on screen before saving
 - Save one PNG per line, or one PNG of the whole conversation
@@ -23,7 +23,7 @@ People who write on note and want the two voices as images in the article.
 
 - Send the script or the icons to an external server
 - Post to note for you
-- Keep more than 80 characters in one line (the extra characters are cut off)
+- Keep more than 80 characters in one speech (line breaks are not counted, and the extra characters are cut off). One speech holds at most 12 lines
 
 ## Start here
 

@@ -486,7 +486,7 @@ footer {
 
       <section class="panel" aria-labelledby="line-heading">
         <h2 id="line-heading">セリフ</h2>
-        <p class="hint">1つのセリフは80文字までです。吹き出しの中では、幅に合わせて自動で改行します。</p>
+        <p class="hint">1つのセリフは80文字までです。Enterで改行できます。長い行は、吹き出しの幅でも折り返します。</p>
         <ul class="lines" id="lines" aria-label="セリフの一覧"></ul>
         <p id="lines-empty" class="hint" hidden>セリフはまだありません。</p>
         <div class="row-actions">
@@ -772,11 +772,30 @@ function syncNameSurfaces() {
 }
 
 function countChars(value) {
-  return Array.from(value).length;
+  return Array.from(String(value).replace(/\n/g, "")).length;
 }
 
 function sanitize(value) {
-  return Array.from(String(value).replace(/\r?\n/g, "")).slice(0, 80).join("");
+  const text = String(value).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  let count = 0;
+  let breaks = 0;
+  let out = "";
+  Array.from(text).forEach((ch) => {
+    if (ch === "\n") {
+      if (breaks >= 11) return;
+      out += ch;
+      breaks += 1;
+      return;
+    }
+    if (count >= 80) return;
+    out += ch;
+    count += 1;
+  });
+  return out;
+}
+
+function hasDialogue(value) {
+  return countChars(value.trim()) > 0;
 }
 
 function limits() {
@@ -786,7 +805,8 @@ function limits() {
   return { maxBody, maxText };
 }
 
-function wrapText(ctx, text, wrapAt, hardMax) {
+function wrapSegment(ctx, text, wrapAt, hardMax) {
+  if (!text) return [""];
   const chars = Array.from(text);
   const noStart = new Set(Array.from("、。，．！？!?」』）)]｝】…・"));
   const noEnd = new Set(Array.from("（([｛【「『"));
@@ -824,10 +844,19 @@ function wrapText(ctx, text, wrapAt, hardMax) {
   return cleaned.length ? cleaned : [""];
 }
 
+function wrapText(ctx, text, wrapAt, hardMax) {
+  const segments = String(text).split("\n");
+  const lines = [];
+  segments.forEach((segment) => {
+    wrapSegment(ctx, segment.trim(), wrapAt, hardMax).forEach((line) => lines.push(line));
+  });
+  return lines.length ? lines : [""];
+}
+
 function measureLine(ctx, line) {
   const { maxBody, maxText } = limits();
   ctx.font = BODY_FONT;
-  const wrapped = wrapText(ctx, line.text.trim(), Math.max(40, maxText - 36), maxText);
+  const wrapped = wrapText(ctx, line.text, Math.max(40, maxText - 36), maxText);
   const textW = Math.max.apply(null, wrapped.map((part) => ctx.measureText(part).width).concat([0]));
   const bodyW = Math.min(maxBody, Math.max(LAYOUT.minBody, Math.ceil(textW + LAYOUT.bubblePadX * 2)));
   const textBlock = wrapped.length * LAYOUT.fontSize + Math.max(0, wrapped.length - 1) * LAYOUT.leading;
@@ -1003,7 +1032,7 @@ function fileName(index, speaker) {
 }
 
 function exportableLines() {
-  return state.lines.filter((line) => line.text.trim());
+  return state.lines.filter((line) => hasDialogue(line.text));
 }
 
 function downloadCanvas(canvas, filename) {
@@ -1165,7 +1194,7 @@ function buildLine(line, index) {
   const area = document.createElement("textarea");
   area.rows = 2;
   area.value = line.text;
-  area.placeholder = "セリフを入力（80文字まで）";
+  area.placeholder = "セリフを入力（80文字まで、Enterで改行）";
   area.setAttribute("aria-label", "セリフ");
 
   const actions = document.createElement("div");
@@ -1436,7 +1465,7 @@ function applyImport(mode) {
     return;
   }
   const mapped = parsed.items.map((item) => ({ id: uid(), speaker: item.speaker, text: item.text }));
-  const hasText = state.lines.some((line) => line.text.trim());
+  const hasText = state.lines.some((line) => hasDialogue(line.text));
   if (mode === "replace" && hasText) {
     const ok = window.confirm("いまのセリフを、貼り付けた内容に置き換えますか？");
     if (!ok) return;
@@ -1462,11 +1491,6 @@ function syncPrefsUi() {
 
 function bindLines() {
   const list = document.getElementById("lines");
-  list.addEventListener("keydown", (event) => {
-    if (event.target.tagName === "TEXTAREA" && event.key === "Enter" && !event.isComposing) {
-      event.preventDefault();
-    }
-  });
   list.addEventListener("paste", (event) => {
     if (event.target.tagName !== "TEXTAREA") return;
     const text = event.clipboardData ? event.clipboardData.getData("text") : "";
@@ -1491,8 +1515,10 @@ function bindLines() {
       const caret = Math.min(pos, next.length);
       event.target.selectionStart = caret;
       event.target.selectionEnd = caret;
-      if (countChars(raw.replace(/\r?\n/g, "")) > 80) {
-        setNote("bulk-note", "1つのセリフは80文字までです。超えた分は切り詰めました。");
+      if (countChars(raw) > 80) {
+        setNote("lines-note", "1つのセリフは80文字までです。超えた分は切り詰めました。");
+      } else if ((raw.match(/\n/g) || []).length > 11) {
+        setNote("lines-note", "1つのセリフの改行は12行までです。");
       }
     }
     line.text = next;
@@ -1702,7 +1728,7 @@ function bindEditor() {
     queuePreview();
   });
   document.getElementById("fill-example").addEventListener("click", () => {
-    const hasText = state.lines.some((line) => line.text.trim());
+    const hasText = state.lines.some((line) => hasDialogue(line.text));
     if (hasText && !window.confirm("いまのセリフを、記入例に置き換えますか？")) return;
     state.lines = EXAMPLE.map((pair) => ({ id: uid(), speaker: pair[0], text: pair[1] }));
     renderLines();
@@ -1711,7 +1737,7 @@ function bindEditor() {
     setNote("bulk-note", "記入例を入れました。アイコンがなくても、吹き出しの形は確認できます。");
   });
   document.getElementById("clear-lines").addEventListener("click", () => {
-    const hasText = state.lines.some((line) => line.text.trim());
+    const hasText = state.lines.some((line) => hasDialogue(line.text));
     if (hasText && !window.confirm("入力したセリフをすべて消しますか？")) return;
     state.lines = [];
     renderLines();
