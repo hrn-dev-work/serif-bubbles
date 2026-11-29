@@ -486,7 +486,7 @@ footer {
 
       <section class="panel" aria-labelledby="line-heading">
         <h2 id="line-heading">セリフ</h2>
-        <p class="hint">1つのセリフは80文字までです。吹き出しの中では、幅に合わせて自動で改行します。</p>
+        <p class="hint">1つのセリフは改行込みで80文字までです。文章中の改行はそのまま残し、長い行は幅でも折り返します。</p>
         <ul class="lines" id="lines" aria-label="セリフの一覧"></ul>
         <p id="lines-empty" class="hint" hidden>セリフはまだありません。</p>
         <div class="row-actions">
@@ -500,7 +500,7 @@ footer {
       <section class="panel" aria-labelledby="bulk-heading">
         <h2 id="bulk-heading">まとめて貼る</h2>
         <textarea id="bulk" rows="6" placeholder="春之助：今日は、朝の散歩で気づいたことを書きます。&#10;メェ助：どの道を歩いたの？" aria-label="まとめて貼るセリフ"></textarea>
-        <p id="bulk-hint" class="hint">行頭が「春之助：」または「メェ助：」の行だけ取り込みます。80文字を超える分は切り詰めます。</p>
+        <p id="bulk-hint" class="hint">行頭が「春之助：」または「メェ助：」の行から取り込み、続きの改行も残します。80文字を超える分は切り詰めます。</p>
         <div class="bulk-actions">
           <button type="button" class="primary" id="bulk-append">末尾に追加</button>
           <button type="button" id="bulk-replace">この内容に置き換える</button>
@@ -763,11 +763,11 @@ function syncNameSurfaces() {
   if (bulk) bulk.placeholder = bulkPlaceholder();
   const hint = document.getElementById("bulk-hint");
   if (hint) {
-    hint.textContent = "行頭が「" + SPEAKERS.watashi.name + "：」または「" + SPEAKERS.meesuke.name + "：」の行だけ取り込みます。80文字を超える分は切り詰めます。";
+    hint.textContent = "行頭が「" + SPEAKERS.watashi.name + "：」または「" + SPEAKERS.meesuke.name + "：」の行から取り込み、続きの改行も残します。80文字を超える分は切り詰めます。";
   }
   const prefix = document.getElementById("howto-prefix");
   if (prefix) {
-    prefix.textContent = "セリフを1行ずつ追加するか、「" + SPEAKERS.watashi.name + "：」「" + SPEAKERS.meesuke.name + "：」で始まる行をまとめて貼ります。";
+    prefix.textContent = "セリフを1行ずつ追加するか、「" + SPEAKERS.watashi.name + "：」「" + SPEAKERS.meesuke.name + "：」で始まる文をまとめて貼ります。続きの改行も残ります。";
   }
 }
 
@@ -776,7 +776,8 @@ function countChars(value) {
 }
 
 function sanitize(value) {
-  return Array.from(String(value).replace(/\r?\n/g, "")).slice(0, 80).join("");
+  const normalized = String(value).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  return Array.from(normalized).slice(0, 80).join("");
 }
 
 function limits() {
@@ -786,7 +787,7 @@ function limits() {
   return { maxBody, maxText };
 }
 
-function wrapText(ctx, text, wrapAt, hardMax) {
+function wrapParagraph(ctx, text, wrapAt, hardMax) {
   const chars = Array.from(text);
   const noStart = new Set(Array.from("、。，．！？!?」』）)]｝】…・"));
   const noEnd = new Set(Array.from("（([｛【「『"));
@@ -820,8 +821,22 @@ function wrapText(ctx, text, wrapAt, hardMax) {
       }
     }
   }
-  const cleaned = lines.filter((line) => line.length > 0);
-  return cleaned.length ? cleaned : [""];
+  return lines.filter((line) => line.length > 0);
+}
+
+function wrapText(ctx, text, wrapAt, hardMax) {
+  const paragraphs = String(text).split("\n");
+  const lines = [];
+  paragraphs.forEach((paragraph) => {
+    if (paragraph === "") {
+      lines.push("");
+      return;
+    }
+    const wrapped = wrapParagraph(ctx, paragraph, wrapAt, hardMax);
+    if (wrapped.length) lines.push.apply(lines, wrapped);
+    else lines.push("");
+  });
+  return lines.length ? lines : [""];
 }
 
 function measureLine(ctx, line) {
@@ -1163,9 +1178,9 @@ function buildLine(line, index) {
   top.append(label, count);
 
   const area = document.createElement("textarea");
-  area.rows = 2;
+  area.rows = Math.min(6, Math.max(2, String(line.text).split("\n").length + 1));
   area.value = line.text;
-  area.placeholder = "セリフを入力（80文字まで）";
+  area.placeholder = "セリフを入力（改行可・80文字まで）";
   area.setAttribute("aria-label", "セリフ");
 
   const actions = document.createElement("div");
@@ -1391,43 +1406,55 @@ function clearIcon(speaker) {
 }
 
 function parseBulk(text) {
-  const rows = String(text).split(/\r?\n/);
+  const rows = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
   const items = [];
   let skipped = 0;
   let clipped = 0;
+  let current = null;
   const prefixes = namePrefixes();
   const pattern = new RegExp("^(" + prefixes.map((item) => escapeRegExp(item.name)).join("|") + ")\\s*[:：]\\s*(.*)$");
   rows.forEach((raw) => {
     const line = raw.trim();
-    if (!line) return;
+    if (!line) {
+      if (current) current.text += "\n";
+      return;
+    }
     const matched = line.match(pattern);
-    if (!matched) {
-      skipped += 1;
+    if (matched) {
+      const found = prefixes.find((item) => item.name === matched[1]);
+      const body = matched[2].replace(/^\s+/, "");
+      current = {
+        speaker: found.key,
+        text: body,
+      };
+      items.push(current);
       return;
     }
-    const chars = Array.from(matched[2].trim());
-    let body = matched[2].trim();
-    if (chars.length > 80) {
-      body = chars.slice(0, 80).join("");
-      clipped += 1;
-    }
-    if (!body) {
-      skipped += 1;
+    if (current) {
+      current.text += "\n" + line;
       return;
     }
-    const found = prefixes.find((item) => item.name === matched[1]);
-    items.push({
-      speaker: found.key,
-      text: body,
-    });
+    skipped += 1;
   });
-  return { items, skipped, clipped };
+  items.forEach((item) => {
+    const normalized = item.text.replace(/^\n+/, "").replace(/\n+$/, "");
+    const chars = Array.from(normalized);
+    if (chars.length > 80) {
+      item.text = chars.slice(0, 80).join("");
+      clipped += 1;
+    } else {
+      item.text = normalized;
+    }
+  });
+  const kept = items.filter((item) => item.text.length > 0);
+  skipped += items.length - kept.length;
+  return { items: kept, skipped, clipped };
 }
 
 function describeImport(count, skipped, clipped) {
-  const parts = [count + "行を取り込みました。"];
-  if (skipped) parts.push("話者のない" + skipped + "行はスキップしました。");
-  if (clipped) parts.push("80文字を超えた" + clipped + "行は切り詰めました。");
+  const parts = [count + "件のセリフを取り込みました。"];
+  if (skipped) parts.push("話者の前にある" + skipped + "行はスキップしました。");
+  if (clipped) parts.push("80文字を超えた" + clipped + "件は切り詰めました。");
   return parts.join("");
 }
 
@@ -1464,11 +1491,6 @@ function syncPrefsUi() {
 
 function bindLines() {
   const list = document.getElementById("lines");
-  list.addEventListener("keydown", (event) => {
-    if (event.target.tagName === "TEXTAREA" && event.key === "Enter" && !event.isComposing) {
-      event.preventDefault();
-    }
-  });
   list.addEventListener("paste", (event) => {
     if (event.target.tagName !== "TEXTAREA") return;
     const text = event.clipboardData ? event.clipboardData.getData("text") : "";
@@ -1493,8 +1515,8 @@ function bindLines() {
       const caret = Math.min(pos, next.length);
       event.target.selectionStart = caret;
       event.target.selectionEnd = caret;
-      if (countChars(raw.replace(/\r?\n/g, "")) > 80) {
-        setNote("bulk-note", "1つのセリフは80文字までです。超えた分は切り詰めました。");
+      if (countChars(raw) > 80) {
+        setNote("bulk-note", "1つのセリフは改行込みで80文字までです。超えた分は切り詰めました。");
       }
     }
     line.text = next;
