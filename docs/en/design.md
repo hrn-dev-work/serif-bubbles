@@ -44,8 +44,8 @@ flowchart TD
 
 ## Input
 
-- One line holds 80 characters. A line break is not part of the sentence. The bubble wraps by width.
-- The bulk box assigns the speaker from a line that starts with a display name and a full-width or half-width colon. The defaults are 春之助 and メェ助.
+- One speech holds up to 80 characters including newlines. Newlines inside the text stay in the bubble; long lines also wrap by width.
+- The bulk box assigns the speaker from a line that starts with a display name and a full-width or half-width colon. Lines without a name continue the previous speech with newlines. The defaults are 春之助 and メェ助.
 - The first visit shows sample lines. After an edit, the browser keeps that text.
 
 ## Output
