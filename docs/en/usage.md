@@ -12,7 +12,7 @@ The picture and the names stay in this browser. If the browser cannot store them
 
 ## 2. Enter one line at a time
 
-"セリフを追加" adds a row. Choose the speaker and type up to 80 characters. The count is at the top right of the row.
+"セリフを追加" adds a row. Choose the speaker and type up to 80 characters, including newlines. Newlines inside the text stay in the bubble. The count is at the top right of the row.
 
 "上へ" and "下へ" change the order. "削除" removes that row. An empty row is not drawn.
 
@@ -22,16 +22,20 @@ Start each line with the speaker. A full-width or half-width colon both work.
 
 ```text
 春之助：今日は、朝の散歩で気づいたことを書きます。
+川沿いを歩いて、風が少し冷たいと感じました。
+
 メェ助：どの道を歩いたの？
 ```
+
+After a name line, lines that do not start with a name are kept as continuations of that speech, with newlines. Blank lines stay as blank lines.
 
 After a rename, start the line with that name. 「春之助：」 and 「メェ助：」 are recognized only while those strings are still in the name fields.
 
 "末尾に追加" appends the lines. "この内容に置き換える" asks first, then keeps only the pasted lines.
 
-A line that starts with neither name is skipped. Characters past 80 are cut off.
+Only lines before the first name are skipped. Characters past 80 are cut off.
 
-If you paste several lines into one dialogue box, they move to the bulk box.
+If you paste several lines that include a name prefix into one dialogue box, they move to the bulk box.
 
 ## 4. Preview, then save
 
