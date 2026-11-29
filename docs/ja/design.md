@@ -61,7 +61,7 @@ flowchart TD
 | --- | --- |
 | `serif-bubble-icons-v1` | アイコン画像 |
 | `serif-bubble-lines-v1` | セリフ |
-| `serif-bubble-prefs-v1` | 画像の分け方、背景、二人の表示名 |
+| `serif-bubble-prefs-v2` | 画像の分け方、背景、二人の表示名（旧 `v1` は読み取り後に移行） |
 
 保存に失敗しても、開いているあいだの表示は続けます。
 
