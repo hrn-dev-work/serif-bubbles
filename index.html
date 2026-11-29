@@ -776,8 +776,69 @@ function countChars(value) {
   return Array.from(value).length;
 }
 
+function normalizeLineBreaks(value) {
+  return String(value)
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\u2028/g, "\n")
+    .replace(/\u2029/g, "\n\n")
+    .replace(/\u0085/g, "\n")
+    .replace(/\u000b/g, "\n")
+    .replace(/\u000c/g, "\n");
+}
+
+function htmlClipboardToPlain(html) {
+  if (!html) return "";
+  try {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const blocks = new Set(["P", "DIV", "LI", "TR", "H1", "H2", "H3", "H4", "H5", "H6", "SECTION", "ARTICLE", "BR"]);
+    const parts = [];
+    function walk(node) {
+      if (!node) return;
+      if (node.nodeType === 3) {
+        parts.push(node.nodeValue || "");
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      const tag = node.tagName;
+      if (tag === "BR") {
+        parts.push("\n");
+        return;
+      }
+      if (tag === "STYLE" || tag === "SCRIPT") return;
+      Array.from(node.childNodes).forEach(walk);
+      if (blocks.has(tag) && tag !== "BR") parts.push("\n");
+    }
+    walk(doc.body || doc);
+    return normalizeLineBreaks(parts.join("").replace(/\n{3,}/g, "\n\n"));
+  } catch (err) {
+    return "";
+  }
+}
+
+function normalizePastedText(plain, html) {
+  const fromPlain = normalizeLineBreaks(plain || "");
+  const fromHtml = htmlClipboardToPlain(html || "");
+  const plainBreaks = (fromPlain.match(/\n/g) || []).length;
+  const htmlBreaks = (fromHtml.match(/\n/g) || []).length;
+  if (fromHtml && htmlBreaks > plainBreaks) return fromHtml;
+  if (fromPlain) return fromPlain;
+  return fromHtml;
+}
+
+function expandInlineSpeakers(text) {
+  const prefixes = namePrefixes();
+  if (!prefixes.length) return String(text);
+  const names = prefixes.map((item) => escapeRegExp(item.name)).join("|");
+  const pattern = new RegExp("(" + names + ")\\s*[:：]", "g");
+  return String(text).replace(pattern, (match, name, offset, whole) => {
+    const atLineStart = offset === 0 || whole.charAt(offset - 1) === "\n";
+    return (atLineStart ? "" : "\n") + name + "：";
+  });
+}
+
 function sanitize(value) {
-  const normalized = String(value).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const normalized = normalizeLineBreaks(value);
   return Array.from(normalized).slice(0, 80).join("");
 }
 
@@ -1440,7 +1501,8 @@ function clearIcon(speaker) {
 }
 
 function parseBulk(text) {
-  const rows = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  const prepared = expandInlineSpeakers(normalizeLineBreaks(text));
+  const rows = prepared.split("\n");
   const items = [];
   let skipped = 0;
   let clipped = 0;
@@ -1527,12 +1589,18 @@ function bindLines() {
   const list = document.getElementById("lines");
   list.addEventListener("paste", (event) => {
     if (event.target.tagName !== "TEXTAREA") return;
-    const text = event.clipboardData ? event.clipboardData.getData("text") : "";
+    const plain = event.clipboardData ? event.clipboardData.getData("text/plain") : "";
+    const html = event.clipboardData ? event.clipboardData.getData("text/html") : "";
+    const text = normalizePastedText(plain, html);
     const prefix = namePrefixes().map((item) => escapeRegExp(item.name)).join("|");
-    if (/\n/.test(text) && prefix && new RegExp("(?:" + prefix + ")\\s*[:：]").test(text)) {
+    if (!prefix) return;
+    const speakerMark = "(?:" + prefix + ")\\s*[:：]";
+    const hasSpeaker = new RegExp(speakerMark).test(text);
+    const hasTwoSpeakers = new RegExp(speakerMark + "[\\s\\S]*" + speakerMark).test(text);
+    if (hasSpeaker && (/\n/.test(text) || hasTwoSpeakers)) {
       event.preventDefault();
       document.getElementById("bulk").value = text;
-      setNote("bulk-note", "複数行は「まとめて貼る」に入れました。取り込みボタンを押してください。");
+      setNote("bulk-note", "複数のセリフは「まとめて貼る」に入れました。取り込みボタンを押してください。");
       document.getElementById("bulk").focus();
     }
   });
@@ -1778,6 +1846,22 @@ function bindEditor() {
   });
   document.getElementById("bulk-append").addEventListener("click", () => applyImport("append"));
   document.getElementById("bulk-replace").addEventListener("click", () => applyImport("replace"));
+  const bulk = document.getElementById("bulk");
+  bulk.addEventListener("paste", (event) => {
+    const plain = event.clipboardData ? event.clipboardData.getData("text/plain") : "";
+    const html = event.clipboardData ? event.clipboardData.getData("text/html") : "";
+    const text = normalizePastedText(plain, html);
+    if (!text) return;
+    event.preventDefault();
+    const start = bulk.selectionStart || 0;
+    const end = bulk.selectionEnd || 0;
+    const next = bulk.value.slice(0, start) + text + bulk.value.slice(end);
+    bulk.value = next;
+    const caret = start + text.length;
+    bulk.selectionStart = caret;
+    bulk.selectionEnd = caret;
+    setNote("bulk-note", "貼り付けました。改行や「名前：」の区切りを整えています。取り込みボタンを押してください。");
+  });
 }
 
 function boot() {

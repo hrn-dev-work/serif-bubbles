@@ -27,7 +27,7 @@ Start each line with the speaker. A full-width or half-width colon both work.
 メェ助：どの道を歩いたの？
 ```
 
-After a name line, lines that do not start with a name are kept as continuations of that speech, with newlines. Blank lines stay as blank lines.
+After a name line, lines that do not start with a name are kept as continuations of that speech, with newlines. Blank lines stay as blank lines. If two names appear on one collapsed line, the speech still splits at each `名前：`. Soft breaks from editors such as note are normalized to normal newlines.
 
 After a rename, start the line with that name. 「春之助：」 and 「メェ助：」 are recognized only while those strings are still in the name fields.
 
