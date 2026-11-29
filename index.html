@@ -1562,12 +1562,16 @@ function applyImport(mode) {
   }
   const mapped = parsed.items.map((item) => ({ id: uid(), speaker: item.speaker, text: item.text }));
   const hasText = state.lines.some((line) => line.text.trim());
-  if (mode === "replace" && hasText) {
+  // Sample lines on first visit should not stay in front of a real import.
+  const replaceAll = mode === "replace" || !hasText || state.usingExample;
+  if (mode === "replace" && hasText && !state.usingExample) {
     const ok = window.confirm("いまのセリフを、貼り付けた内容に置き換えますか？");
     if (!ok) return;
   }
-  if (mode === "replace" || !hasText) state.lines = mapped;
+  if (replaceAll) state.lines = mapped;
   else state.lines = state.lines.concat(mapped);
+  state.usingExample = false;
+  setNote("lines-note", "");
   document.getElementById("bulk").value = "";
   renderLines();
   scheduleSaveLines();
