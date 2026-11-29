@@ -13,7 +13,7 @@ People who write on note and want the two voices as images in the article.
 ## What you can do
 
 - Add one line at a time, reorder lines, and delete lines
-- Paste lines that start with the current names and a colon. The defaults are 「春之助：」 and 「メェ助：」, and a rename changes those prefixes
+- Paste lines that start with the current names and a colon, keeping newlines in continuation lines. The defaults are 「春之助：」 and 「メェ助：」, and a rename changes those prefixes
 - Check the bubbles on screen before saving
 - Save one PNG per line, or one PNG of the whole conversation
 - Choose a transparent background or a pale green one
@@ -23,7 +23,7 @@ People who write on note and want the two voices as images in the article.
 
 - Send the script or the icons to an external server
 - Post to note for you
-- Keep more than 80 characters in one line (the extra characters are cut off)
+- Keep more than 80 characters in one speech, including newlines (the extra characters are cut off)
 
 ## Start here
 
