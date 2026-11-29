@@ -61,7 +61,7 @@ flowchart TD
 | --- | --- |
 | `serif-bubble-icons-v1` | Icon images |
 | `serif-bubble-lines-v1` | Lines |
-| `serif-bubble-prefs-v1` | Split mode, background, and the two display names |
+| `serif-bubble-prefs-v2` | Split mode, background, and the two display names (legacy `v1` is migrated on read) |
 
 If saving fails, the page still shows the current work until it is closed.
 

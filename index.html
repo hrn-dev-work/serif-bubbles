@@ -692,7 +692,8 @@ const SPEAKERS = {
 const NAME_LIMIT = 12;
 const KEY_ICONS = "serif-bubble-icons-v1";
 const KEY_LINES = "serif-bubble-lines-v1";
-const KEY_PREFS = "serif-bubble-prefs-v1";
+const KEY_PREFS = "serif-bubble-prefs-v2";
+const KEY_PREFS_LEGACY = "serif-bubble-prefs-v1";
 const EXAMPLE = [
   ["watashi", "今日は、朝の散歩で気づいたことを書きます。"],
   ["meesuke", "どの道を歩いたの？"],
@@ -1248,25 +1249,58 @@ function persistIcons() {
   }
 }
 
+function readPrefsObject() {
+  try {
+    const current = JSON.parse(localStorage.getItem(KEY_PREFS) || "null");
+    if (current && typeof current === "object") return { prefs: current, fromLegacy: false };
+  } catch (err) {
+    /* ignore */
+  }
+  try {
+    const legacy = JSON.parse(localStorage.getItem(KEY_PREFS_LEGACY) || "null");
+    if (legacy && typeof legacy === "object") return { prefs: legacy, fromLegacy: true };
+  } catch (err) {
+    /* ignore */
+  }
+  return { prefs: null, fromLegacy: false };
+}
+
+function applyStoredName(key, stored) {
+  if (typeof stored !== "string") return;
+  const cleaned = clampName(stored).trim();
+  // Old product default on the right side — always prefer 春之助.
+  if (key === "watashi" && (!cleaned || cleaned === "わたし")) return;
+  if (!cleaned || cleaned === SPEAKERS[otherSpeaker(key)].name) return;
+  SPEAKERS[key].name = cleaned;
+  SPEAKERS[key].committed = cleaned;
+  refreshSpeakerGlyph(key);
+}
+
+function ensureDefaultNames() {
+  if (SPEAKERS.watashi.name === "わたし" || SPEAKERS.watashi.committed === "わたし") {
+    SPEAKERS.watashi.name = SPEAKERS.watashi.defaultName;
+    SPEAKERS.watashi.committed = SPEAKERS.watashi.defaultName;
+    refreshSpeakerGlyph("watashi");
+  }
+}
+
 function loadStored() {
   try {
-    const prefs = JSON.parse(localStorage.getItem(KEY_PREFS) || "null");
+    const loaded = readPrefsObject();
+    const prefs = loaded.prefs;
     if (prefs && (prefs.mode === "each" || prefs.mode === "all")) state.mode = prefs.mode;
     if (prefs && (prefs.background === "clear" || prefs.background === "green")) {
       state.background = prefs.background;
     }
     if (prefs && prefs.names) {
-      ["watashi", "meesuke"].forEach((key) => {
-        const stored = prefs.names[key];
-        if (typeof stored !== "string") return;
-        // Former right-side default; keep the new product default for that side.
-        if (key === "watashi" && stored.trim() === "わたし") return;
-        const cleaned = clampName(stored).trim();
-        if (!cleaned || cleaned === SPEAKERS[otherSpeaker(key)].name) return;
-        SPEAKERS[key].name = cleaned;
-        SPEAKERS[key].committed = cleaned;
-        refreshSpeakerGlyph(key);
-      });
+      ["watashi", "meesuke"].forEach((key) => applyStoredName(key, prefs.names[key]));
+    }
+    ensureDefaultNames();
+    if (prefs || loaded.fromLegacy) {
+      persistPrefs();
+      if (loaded.fromLegacy) {
+        try { localStorage.removeItem(KEY_PREFS_LEGACY); } catch (err) { /* ignore */ }
+      }
     }
   } catch (err) {
     /* 壊れた設定は使わない */
