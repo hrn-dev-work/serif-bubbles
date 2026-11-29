@@ -4,11 +4,11 @@ Open `index.html` in a browser. No server is required.
 
 ## 1. Set the icons
 
-The right name starts as わたし and the left name starts as メェ助. Editing a name changes the label under the bubble and the prefix used when pasting lines. An empty field returns to the default. The two names must differ. Characters past 12 are cut off.
+The right name starts as 春之助 and the left name starts as メェ助. Editing a name changes the label under the bubble and the prefix used when pasting lines. An empty field returns to the default. The two names must differ. Characters past 12 are cut off.
 
 Press "画像を選ぶ" for each speaker. The picture is cropped to a circle with a thin gold edge. The name sits under the icon.
 
-The picture and the names stay in this browser. If the browser cannot store them, they still work until you close the page. With no picture, the circle shows the first character of the name. The defaults are わ and メ.
+The picture and the names stay in this browser. If the browser cannot store them, they still work until you close the page. With no picture, the circle shows the first character of the name. The defaults are 春 and メ.
 
 ## 2. Enter one line at a time
 
@@ -21,11 +21,11 @@ The picture and the names stay in this browser. If the browser cannot store them
 Start each line with the speaker. A full-width or half-width colon both work.
 
 ```text
-わたし：今日は、朝の散歩で気づいたことを書きます。
+春之助：今日は、朝の散歩で気づいたことを書きます。
 メェ助：どの道を歩いたの？
 ```
 
-After a rename, start the line with that name. 「わたし：」 and 「メェ助：」 are recognized only while those strings are still in the name fields.
+After a rename, start the line with that name. 「春之助：」 and 「メェ助：」 are recognized only while those strings are still in the name fields.
 
 "末尾に追加" appends the lines. "この内容に置き換える" asks first, then keeps only the pasted lines.
 
