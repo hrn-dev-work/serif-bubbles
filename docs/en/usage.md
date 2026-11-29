@@ -31,7 +31,7 @@ After a name line, lines that do not start with a name are kept as continuations
 
 After a rename, start the line with that name. 「春之助：」 and 「メェ助：」 are recognized only while those strings are still in the name fields.
 
-"末尾に追加" appends the lines. "この内容に置き換える" asks first, then keeps only the pasted lines.
+"末尾に追加" appends the lines. If the editor still shows only the first-visit sample lines, the sample is replaced instead of kept in front. "この内容に置き換える" asks first, then keeps only the pasted lines.
 
 Only lines before the first name are skipped. Characters past 80 are cut off.
 
