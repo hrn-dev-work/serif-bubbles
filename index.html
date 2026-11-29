@@ -430,8 +430,8 @@ footer {
   <header>
     <h1>吹き出し画像メーカー</h1>
     <div class="howto">
-      <p>右側の名前は「わたし」、左側は「メェ助」が初期値です。どちらも別の名前に変えられます。</p>
-      <p id="howto-prefix">セリフを1行ずつ追加するか、「わたし：」「メェ助：」で始まる行をまとめて貼ります。</p>
+      <p>右側の名前は「春之助」、左側は「メェ助」が初期値です。どちらも別の名前に変えられます。</p>
+      <p id="howto-prefix">セリフを1行ずつ追加するか、「春之助：」「メェ助：」で始まる行をまとめて貼ります。</p>
       <p>プレビューを確認し、セリフごと、または会話全体を、横幅800pxのPNGで保存します。</p>
     </div>
   </header>
@@ -445,12 +445,12 @@ footer {
           <article class="icon-card" data-speaker="watashi">
             <div class="icon-face">
               <img data-icon-preview="watashi" alt="" hidden>
-              <span class="icon-fallback" data-icon-fallback="watashi">わ</span>
+              <span class="icon-fallback" data-icon-fallback="watashi">春</span>
             </div>
             <div class="icon-copy">
               <label class="name-field">
                 <span>右側の名前</span>
-                <input id="name-watashi" data-name="watashi" type="text" value="わたし" autocomplete="off" enterkeyhint="done" aria-label="右側の名前">
+                <input id="name-watashi" data-name="watashi" type="text" value="春之助" autocomplete="off" enterkeyhint="done" aria-label="右側の名前">
               </label>
               <p>右寄せ。白地に緑の枠。</p>
               <div class="icon-actions">
@@ -499,8 +499,8 @@ footer {
 
       <section class="panel" aria-labelledby="bulk-heading">
         <h2 id="bulk-heading">まとめて貼る</h2>
-        <textarea id="bulk" rows="6" placeholder="わたし：今日は、朝の散歩で気づいたことを書きます。&#10;メェ助：どの道を歩いたの？" aria-label="まとめて貼るセリフ"></textarea>
-        <p id="bulk-hint" class="hint">行頭が「わたし：」または「メェ助：」の行だけ取り込みます。80文字を超える分は切り詰めます。</p>
+        <textarea id="bulk" rows="6" placeholder="春之助：今日は、朝の散歩で気づいたことを書きます。&#10;メェ助：どの道を歩いたの？" aria-label="まとめて貼るセリフ"></textarea>
+        <p id="bulk-hint" class="hint">行頭が「春之助：」または「メェ助：」の行だけ取り込みます。80文字を超える分は切り詰めます。</p>
         <div class="bulk-actions">
           <button type="button" class="primary" id="bulk-append">末尾に追加</button>
           <button type="button" id="bulk-replace">この内容に置き換える</button>
@@ -678,15 +678,15 @@ const SPEAKERS = {
     initial: "メ",
   },
   watashi: {
-    defaultName: "わたし",
-    name: "わたし",
-    committed: "わたし",
+    defaultName: "春之助",
+    name: "春之助",
+    committed: "春之助",
     fill: "#FFFFFF",
     stroke: "#4E7A3F",
     nameColor: "#3e6432",
     side: "right",
-    defaultInitial: "わ",
-    initial: "わ",
+    defaultInitial: "春",
+    initial: "春",
   },
 };
 const NAME_LIMIT = 12;
@@ -1244,6 +1244,8 @@ function loadStored() {
       ["watashi", "meesuke"].forEach((key) => {
         const stored = prefs.names[key];
         if (typeof stored !== "string") return;
+        // Former right-side default; keep the new product default for that side.
+        if (key === "watashi" && stored.trim() === "わたし") return;
         const cleaned = clampName(stored).trim();
         if (!cleaned || cleaned === SPEAKERS[otherSpeaker(key)].name) return;
         SPEAKERS[key].name = cleaned;
