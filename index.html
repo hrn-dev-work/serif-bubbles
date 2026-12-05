@@ -171,6 +171,11 @@ header h1 {
   padding: 8px 12px;
   font-size: 16px;
 }
+.name-field input[readonly] {
+  background: #f7f3e8;
+  color: var(--ink);
+  cursor: default;
+}
 .icon-actions {
   display: flex;
   flex-wrap: wrap;
@@ -178,26 +183,9 @@ header h1 {
   margin-top: 8px;
 }
 .file-btn {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1.5px solid var(--line);
-  background: #fff;
-  cursor: pointer;
-  overflow: hidden;
-}
-.file-btn input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 16px;
 }
 button {
   min-height: 44px;
@@ -430,7 +418,7 @@ footer {
   <header>
     <h1>吹き出し画像メーカー</h1>
     <div class="howto">
-      <p>右側の名前は「春之助」、左側は「メェ助」が初期値です。どちらも別の名前に変えられます。</p>
+      <p>右側の名前は「春之助」で固定です。左側は「メェ助」が初期値で、別の名前に変えられます。</p>
       <p id="howto-prefix">セリフを1行ずつ追加するか、「春之助：」「メェ助：」で始まる行をまとめて貼ります。</p>
       <p>プレビューを確認し、セリフごと、または会話全体を、横幅800pxのPNGで保存します。</p>
     </div>
@@ -440,7 +428,7 @@ footer {
     <div class="editor-col">
       <section class="panel" aria-labelledby="icon-heading">
         <h2 id="icon-heading">アイコン</h2>
-        <p class="hint">名前は吹き出しと、まとめて貼る行頭に使います。空にすると初期値に戻ります。アイコンは丸く切り抜き、金色の細い縁を付けて、このブラウザに残します。</p>
+        <p class="hint">名前は吹き出しと、まとめて貼る行頭に使います。右側は「春之助」で固定です。左側を空にすると「メェ助」に戻ります。アイコンは丸く切り抜き、金色の細い縁を付けて、このブラウザに残します。</p>
         <div class="icons">
           <article class="icon-card" data-speaker="watashi">
             <div class="icon-face">
@@ -450,13 +438,12 @@ footer {
             <div class="icon-copy">
               <label class="name-field">
                 <span>右側の名前</span>
-                <input id="name-watashi" data-name="watashi" type="text" value="春之助" autocomplete="off" enterkeyhint="done" aria-label="右側の名前">
+                <input id="name-harunosuke" data-name="watashi" type="text" value="春之助" readonly tabindex="-1" autocomplete="off" aria-readonly="true" aria-label="右側の名前">
               </label>
               <p>右寄せ。白地に緑の枠。</p>
               <div class="icon-actions">
-                <label class="file-btn">画像を選ぶ
-                  <input id="file-watashi" data-file="watashi" type="file" accept="image/*">
-                </label>
+                <button type="button" class="file-btn" data-pick="watashi">画像を選ぶ</button>
+                <input id="file-watashi" data-file="watashi" type="file" accept="image/*" hidden>
                 <button type="button" class="quiet" data-clear="watashi" disabled>外す</button>
               </div>
             </div>
@@ -473,9 +460,8 @@ footer {
               </label>
               <p>左寄せ。クリーム地に金の枠。</p>
               <div class="icon-actions">
-                <label class="file-btn">画像を選ぶ
-                  <input id="file-meesuke" data-file="meesuke" type="file" accept="image/*">
-                </label>
+                <button type="button" class="file-btn" data-pick="meesuke">画像を選ぶ</button>
+                <input id="file-meesuke" data-file="meesuke" type="file" accept="image/*" hidden>
                 <button type="button" class="quiet" data-clear="meesuke" disabled>外す</button>
               </div>
             </div>
@@ -690,6 +676,7 @@ const SPEAKERS = {
   },
 };
 const NAME_LIMIT = 12;
+const iconLoad = { watashi: 0, meesuke: 0 };
 const KEY_ICONS = "serif-bubble-icons-v1";
 const KEY_LINES = "serif-bubble-lines-v1";
 const KEY_PREFS = "serif-bubble-prefs-v2";
@@ -1075,7 +1062,7 @@ function buildCanvas(lines, background) {
 
 function fileName(index, speaker) {
   const n = String(index + 1).padStart(2, "0");
-  const slug = speaker === "watashi" ? "watashi" : "meesuke";
+  const slug = speaker === "watashi" ? "harunosuke" : "meesuke";
   return "serif_" + n + "_" + slug + ".png";
 }
 
@@ -1282,7 +1269,7 @@ function persistPrefs() {
       mode: state.mode,
       background: state.background,
       names: {
-        watashi: SPEAKERS.watashi.name,
+        watashi: SPEAKERS.watashi.defaultName,
         meesuke: SPEAKERS.meesuke.name,
       },
     }));
@@ -1326,11 +1313,32 @@ function readPrefsObject() {
   return { prefs: null, fromLegacy: false };
 }
 
+function pinRightName() {
+  const spec = SPEAKERS.watashi;
+  const input = document.querySelector('[data-name="watashi"]');
+  const drifted = spec.name !== spec.defaultName
+    || spec.committed !== spec.defaultName
+    || (input && input.value !== spec.defaultName);
+  spec.name = spec.defaultName;
+  spec.committed = spec.defaultName;
+  refreshSpeakerGlyph("watashi");
+  if (input) input.value = spec.defaultName;
+  return drifted;
+}
+
+function holdRightName() {
+  if (!pinRightName()) return;
+  syncNameSurfaces();
+  if (state.ready) {
+    persistPrefs();
+    queuePreview();
+  }
+}
+
 function applyStoredName(key, stored) {
+  if (key === "watashi") return;
   if (typeof stored !== "string") return;
   const cleaned = clampName(stored).trim();
-  // Old product default on the right side — always prefer 春之助.
-  if (key === "watashi" && (!cleaned || cleaned === "わたし")) return;
   if (!cleaned || cleaned === SPEAKERS[otherSpeaker(key)].name) return;
   SPEAKERS[key].name = cleaned;
   SPEAKERS[key].committed = cleaned;
@@ -1338,11 +1346,7 @@ function applyStoredName(key, stored) {
 }
 
 function ensureDefaultNames() {
-  if (SPEAKERS.watashi.name === "わたし" || SPEAKERS.watashi.committed === "わたし") {
-    SPEAKERS.watashi.name = SPEAKERS.watashi.defaultName;
-    SPEAKERS.watashi.committed = SPEAKERS.watashi.defaultName;
-    refreshSpeakerGlyph("watashi");
-  }
+  pinRightName();
 }
 
 function loadStored() {
@@ -1393,8 +1397,9 @@ function loadStored() {
   }
 }
 
-function hydrateIcon(speaker) {
+function hydrateIcon(speaker, source) {
   const data = state.icons[speaker];
+  const token = ++iconLoad[speaker];
   if (!data) {
     state.iconImages[speaker] = null;
     updateIconCard(speaker);
@@ -1402,15 +1407,19 @@ function hydrateIcon(speaker) {
   }
   const img = new Image();
   img.onload = () => {
+    if (token !== iconLoad[speaker]) return;
     state.iconImages[speaker] = img;
     updateIconCard(speaker);
     queuePreview();
   };
   img.onerror = () => {
+    if (token !== iconLoad[speaker]) return;
     state.icons[speaker] = null;
     state.iconImages[speaker] = null;
     updateIconCard(speaker);
-    setNote("icon-note", "保存していたアイコンを読み込めなかったので、外しました。");
+    setNote("icon-note", source === "file"
+      ? "この画像は読み込めません。PNGかJPEGを選んでください。"
+      : "保存していたアイコンを読み込めなかったので、外しました。");
     queuePreview();
   };
   img.src = data;
@@ -1468,15 +1477,25 @@ async function fileToIcon(file) {
 }
 
 async function setIconFromFile(speaker, file) {
-  if (!file || !file.type || file.type.indexOf("image/") !== 0) {
+  const type = file && file.type ? file.type : "";
+  if (!file || (type && type.indexOf("image/") !== 0)) {
     setNote("icon-note", "画像ファイルを選んでください。PNGかJPEGが確実です。");
     return;
   }
+  let snapshot = file;
   try {
-    const data = await fileToIcon(file);
+    const bytes = await file.arrayBuffer();
+    snapshot = new File([bytes], file.name || "icon.png", { type: type || "image/png" });
+  } catch (err) {
+    setNote("icon-note", "この画像は読み込めません。PNGかJPEGを選んでください。");
+    return;
+  }
+  try {
+    const data = await fileToIcon(snapshot);
     state.icons[speaker] = data;
     const saved = persistIcons();
-    hydrateIcon(speaker);
+    updateIconCard(speaker);
+    hydrateIcon(speaker, "file");
     if (saved) {
       setNote("icon-note", SPEAKERS[speaker].name + "のアイコンを設定しました。次に開いたときも残ります。");
     } else {
@@ -1694,6 +1713,10 @@ function bindNames() {
   document.querySelectorAll("[data-name]").forEach((input) => {
     input.addEventListener("input", () => {
       const key = input.dataset.name;
+      if (key === "watashi") {
+        holdRightName();
+        return;
+      }
       const next = clampName(input.value);
       if (input.value !== next) {
         const pos = input.selectionStart || next.length;
@@ -1721,6 +1744,10 @@ function bindNames() {
     });
     input.addEventListener("blur", () => {
       const key = input.dataset.name;
+      if (key === "watashi") {
+        holdRightName();
+        return;
+      }
       const spec = SPEAKERS[key];
       const trimmed = clampName(input.value).trim();
       const fallback = spec.defaultName;
@@ -1761,11 +1788,23 @@ function bindNames() {
 }
 
 function bindIcons() {
-  document.querySelectorAll("[data-file]").forEach((input) => {
-    input.addEventListener("change", () => {
-      const file = input.files && input.files[0];
+  document.querySelectorAll("[data-pick]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.querySelector('[data-file="' + button.dataset.pick + '"]');
+      if (!input) return;
       input.value = "";
-      if (file) setIconFromFile(input.dataset.file, file);
+      input.click();
+    });
+  });
+  document.querySelectorAll("[data-file]").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        await setIconFromFile(input.dataset.file, file);
+      } finally {
+        input.value = "";
+      }
     });
   });
   document.querySelectorAll("[data-clear]").forEach((button) => {
@@ -1894,6 +1933,9 @@ function boot() {
   if (document.fonts && document.fonts.load) {
     document.fonts.load(BODY_FONT).then(refresh).catch(refresh);
   }
+  holdRightName();
+  window.addEventListener("pageshow", holdRightName);
+  setInterval(holdRightName, 400);
 }
 
 boot();

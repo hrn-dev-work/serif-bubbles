@@ -21,7 +21,7 @@ The app is the single file `index.html`. It runs when a browser opens that file.
 | 春之助 (default, right) | Right, icon on the right | White `#FFFFFF` | Green `#4E7A3F`, 3px | `#3e6432` | First character of the name. Default 春 |
 | メェ助 (default, left) | Left, icon on the left | Cream `#FFFBF0` | Gold `#C99A3E`, 3px | `#6e4f1c` | First character of the name. Default メ |
 
-The names can be edited on the page. The defaults are 春之助 on the right and メェ助 on the left. A new name is used under the icon and as the bulk-paste prefix. An empty field returns to the default. The two names must differ. Extra characters past 12 are cut off. Colors and sides stay put. File names still use `watashi` and `meesuke` for those sides. Bulk paste reads only the names currently in the fields. After a rename, 「春之助：」 and 「メェ助：」 are no longer prefixes.
+The right name is fixed as 春之助. The left name starts as メェ助 and can be edited on the page. A new left name is used under the icon and as the bulk-paste prefix. An empty left field returns to メェ助. The left name cannot be 春之助. Extra characters past 12 are cut off. Colors and sides stay put. File names still use `harunosuke` and `meesuke` for those sides. Bulk paste reads 春之助 and the left name currently in the field. After a left rename, 「メェ助：」 is no longer a prefix. 「春之助：」 still is.
 
 Each icon is cropped to a circle with a gold `#C99A3E` ring (2.5px). The name is 16px under the icon, shrinking to 11px if it does not fit the column. A small triangle points toward that speaker. Bubble corners are rounded.
 
@@ -53,7 +53,7 @@ flowchart TD
 - Width 800px. Dialogue text is 30px, with 14px of extra leading.
 - Background is transparent, or pale green `#DCEBD2`.
 - Height follows the amount of text. If one combined image would be taller than 16384px, the page asks for per-line images instead.
-- File names look like `serif_01_meesuke.png` and `serif_02_watashi.png`. The whole conversation is `serif_all.png`. Numbers skip empty rows.
+- File names look like `serif_01_meesuke.png` and `serif_02_harunosuke.png`. The whole conversation is `serif_all.png`. Numbers skip empty rows.
 
 ## What stays in the browser
 

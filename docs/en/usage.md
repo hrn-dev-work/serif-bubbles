@@ -4,7 +4,7 @@ Open `index.html` in a browser. No server is required.
 
 ## 1. Set the icons
 
-The right name starts as 春之助 and the left name starts as メェ助. Editing a name changes the label under the bubble and the prefix used when pasting lines. An empty field returns to the default. The two names must differ. Characters past 12 are cut off.
+The right name is fixed as 春之助. The left name starts as メェ助. Editing the left name changes the label under the bubble and the prefix used when pasting lines. An empty left field returns to メェ助. The left name cannot be 春之助. Characters past 12 are cut off.
 
 Press "画像を選ぶ" for each speaker. The picture is cropped to a circle with a thin gold edge. The name sits under the icon.
 
@@ -29,7 +29,7 @@ Start each line with the speaker. A full-width or half-width colon both work.
 
 After a name line, lines that do not start with a name are kept as continuations of that speech, with newlines. Blank lines stay as blank lines. If two names appear on one collapsed line, the speech still splits at each `名前：`. Soft breaks from editors such as note are normalized to normal newlines.
 
-After a rename, start the line with that name. 「春之助：」 and 「メェ助：」 are recognized only while those strings are still in the name fields.
+After a left rename, start that speaker's line with the new name. 「春之助：」 is always recognized. 「メェ助：」 is recognized only while the left field is メェ助.
 
 "末尾に追加" appends the lines. If the editor still shows only the first-visit sample lines, the sample is replaced instead of kept in front. "この内容に置き換える" asks first, then keeps only the pasted lines.
 
